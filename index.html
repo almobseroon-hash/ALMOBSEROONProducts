@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة المنتجات</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* نافذة تسجيل الدخول */
+        #loginOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+        }
+
+        .login-container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .login-container h2 {
+            color: #3498db;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .login-input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            box-sizing: border-box;
+        }
+
+        .login-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        .login-btn:hover {
+            background: #2980b9;
+        }
+
+        .login-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .login-btn.loading {
+            position: relative;
+            color: transparent;
+        }
+
+        .login-btn.loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 20px;
+            height: 20px;
+            border: 2px solid white;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            margin-top: 10px;
+            padding: 10px;
+            background: #ffe6e6;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .not-admin-error {
+            color: #f39c12;
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff3e0;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .login-footer {
+            margin-top: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* إخفاء المحتوى الرئيسي حتى يتم تسجيل الدخول */
+        .main-content {
+            display: none;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            direction: rtl;
+            padding: 20px;
+            background-color: #f4f4f4;
+            margin: 0;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2c3e50;
+        }
+
+        .admin-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .admin-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-badge {
+            background: #e3f2fd;
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: #3498db;
+            font-weight: bold;
+        }
+
+        .logout-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .logout-btn:hover {
+            background: #c0392b;
+        }
+
+        .header-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .download-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.3s;
+        }
+
+        .download-btn:hover {
+            background-color: #2980b9;
+        }
+
+        .download-btn.loading i {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .filter-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-container input, .filter-container select {
+            padding: 10px;
+            font-size: 16px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            min-width: 200px;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .status-filter {
+            width: 180px;
+        }
+
+        .table-container {
+            max-height: 500px;
+            overflow-x: auto;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            min-width: 1200px;
+        }
+
+        th, td {
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+
+        th {
+            position: sticky;
+            top: 0;
+            background-color: #3498db;
+            color: white;
+            z-index: 2;
+            font-weight: bold;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+
+        button {
+            padding: 5px 10px;
+            margin: 2px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            color: white;
+        }
+
+        .btn-save {
+            background-color: #2ecc71;
+        }
+
+        .btn-save:hover {
+            background-color: #27ae60;
+        }
+
+        .btn-delete {
+            background-color: #e74c3c;
+        }
+
+        .btn-delete:hover {
+            background-color: #c0392b;
+        }
+
+        .status-active {
+            color: #27ae60;
+            font-weight: bold;
+        }
+
+        .status-unactive {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            color: #f39c12;
+            font-weight: bold;
+        }
+
+        .status-deleting {
+            color: #95a5a6;
+            font-weight: bold;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            display: none;
+            z-index: 1000;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .notification.success {
+            background-color: #2ecc71;
+            display: block;
+        }
+
+        .notification.error {
+            background-color: #e74c3c;
+            display: block;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            background-color: white;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .stat-item {
+            text-align: center;
+            flex: 1;
+            padding: 10px;
+            border-right: 1px solid #eee;
+        }
+
+        .stat-item:last-child {
+            border-right: none;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+
+        .search-info {
+            margin-top: 5px;
+            font-size: 14px;
+            color: #7f8c8d;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        
+        /* Modal للتأكيد */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1001;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            width: 400px;
+            max-width: 90%;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .modal-header {
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        .modal-header h3 {
+            color: #e74c3c;
+            margin: 0;
+        }
+
+        .modal-body {
+            padding: 15px 0;
+            font-size: 16px;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            flex: 1;
+        }
+
+        .modal-btn.cancel {
+            background-color: #95a5a6;
+            color: white;
+        }
+
+        .modal-btn.cancel:hover {
+            background-color: #7f8c8d;
+        }
+
+        .modal-btn.delete {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .modal-btn.delete:hover {
+            background-color: #c0392b;
+        }
+        
+        /* شاشة التحميل */
+        #loadingOverlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .loader {
+            width: 55px;
+            height: 55px;
+            border: 6px solid #ddd;
+            border-top: 6px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .loading-text {
+            margin-top: 12px;
+            font-size: 16px;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+
+<!-- نافذة تسجيل الدخول -->
+<div id="loginOverlay">
+    <div class="login-container">
+        <h2><i class="fas fa-lock"></i> تسجيل الدخول للإدارة</h2>
+        <input type="tel" 
+               id="loginPhone" 
+               class="login-input" 
+               placeholder="رقم الهاتف"
+               maxlength="15"
+               value="">
+        <input type="password" 
+               id="loginPassword" 
+               class="login-input" 
+               placeholder="كلمة المرور"
+               value="">
+        <button id="loginBtn" class="login-btn">
+            <i class="fas fa-sign-in-alt"></i> دخول
+        </button>
+        <div id="loginError" class="error-message">
+            ❌ خطأ في رقم الهاتف أو كلمة المرور
+        </div>
+        <div id="notAdminError" class="not-admin-error">
+            ⚠️ ليس لديك صلاحية الدخول لهذه الصفحة. المسموح للمشرفين فقط.
+        </div>
+        <div class="login-footer">
+            <i class="fas fa-info-circle"></i> مسموح فقط للمستخدمين بحالة "Admin"
+        </div>
+    </div>
+</div>
+
+<!-- المحتوى الرئيسي (يظهر فقط بعد تسجيل الدخول) -->
+<div class="main-content">
+    <div class="admin-header">
+        <h1><i class="fas fa-boxes"></i> إدارة المنتجات</h1>
+        <div class="admin-info">
+            <span class="user-badge" id="currentUserBadge">
+                <i class="fas fa-user-shield"></i> مسؤول
+            </span>
+            <button id="logoutBtn" class="logout-btn">
+                <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
+            </button>
+        </div>
+    </div>
+
+    <div class="header-controls">
+        <button id="downloadBtn" class="download-btn">
+            <i class="fas fa-download"></i> تحميل المنتجات
+        </button>
+        
+        <div class="filter-container">
+            <input type="text" id="searchInput" class="search-box" placeholder="بحث باسم المنتج، رقم المنتج أو رقم الهاتف...">
+            <select id="stateFilter" class="status-filter">
+                <option value="">جميع الحالات</option>
+                <option value="Active">Active</option>
+                <option value="UnActive">UnActive</option>
+                <option value="Pending">Pending</option>
+                <option value="Deleting">Deleting</option>
+            </select>
+        </div>
+    </div>
+
+   <div class="stats" id="statsContainer">
+    <div class="stat-item">
+        <div class="stat-value" id="totalProducts">0</div>
+        <div class="stat-label">إجمالي المنتجات</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-value" id="activeProducts">0</div>
+        <div class="stat-label">نشطة</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-value" id="unactiveProducts">0</div>
+        <div class="stat-label">غير نشطة</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-value" id="pendingProducts">0</div>
+        <div class="stat-label">معلق</div>
+    </div>
+    <div class="stat-item">
+        <div class="stat-value" id="deletingProducts">0</div>
+        <div class="stat-label">محذوف</div>
+    </div>
+</div>
+
+    <div class="table-container">
+        <table id="productsTable">
+            <thead>
+    <tr>
+         <tr>
+        <th>Timestamp</th>
+        <th>رقم المنتج</th>
+        <th>اسم المنتج</th>
+        <th>رقم الهاتف</th>
+        <th>productCategory</th>
+        <th>productPrice</th>
+        <th>productQuantity</th>
+        <th>productDescription</th>
+        <th>state</th>
+        <th>productColor</th>
+        <th>locationLink</th>
+        <th>صورة1</th>
+        <th>صورة2</th>
+        <th>صورة3</th>
+        <th>situation</th>
+        <th>productWarranty</th>
+        <th>productLocationName</th>
+        <th>productExpiredDate</th>
+        <th>إجراءات</th>
+    </tr>
+</thead>
+            <tbody id="productsBody"></tbody>
+        </table>
+    </div>
+    
+    <div class="search-info" id="searchInfo"></div>
+
+    <div class="notification" id="notification"></div>
+    
+    <!-- Modal للتأكيد -->
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="confirmTitle">تأكيد الحذف</h3>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage">هل أنت متأكد من حذف هذا المنتج نهائياً؟</p>
+            </div>
+            <div class="modal-footer">
+                <button id="confirmCancel" class="modal-btn cancel">إلغاء</button>
+                <button id="confirmOk" class="modal-btn delete">حذف نهائي</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- شاشة التحميل -->
+    <div id="loadingOverlay">
+        <div class="loader"></div>
+        <div class="loading-text">جاري تحميل البيانات...</div>
+    </div>
+</div>
+
+<script>
+// روابط السكريبتات
+const LOGIN_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw_E5SYdG5DiVjvHqKYLvhdw4P3PrPgCns08HkgcHLM9u0BbwWV42D3gA5LrGbbZi0/exec';
+const GET_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwwpIXSdUoLhIaTCvf0HQbpUS4mKVKYmO1mWRVcaIZw24QOFzejJayd4lr4G2pdkVYw/exec';
+const UPDATE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyWBmk3wf0dfWPHZbrkF4G7HMWqrhgDY2Iteq6mJ-uDLyp_iNw2u_4ISyYOgT3Pp1wF/exec';
+const DELETE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyjE8Z7f1kQo6wPKl0V_etTS16fmMY8PJqIMbkxYAajmvbZJgEV33lP0BNK-MZd0Nfs/exec';
+let allProducts = [];
+let filteredProducts = [];
+let currentUser = null;
+
+// دالة لعرض/إخفاء شاشة التحميل
+function showLoading(show, message = 'جاري التحميل...') {
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingText = document.querySelector('.loading-text');
+    
+    if (show) {
+        loadingText.textContent = message;
+        loadingOverlay.style.display = 'flex';
+    } else {
+        loadingOverlay.style.display = 'none';
+    }
+}
+
+// دالة للتحقق من بيانات تسجيل الدخول من Google Sheets
+async function verifyLoginFromGoogleSheets(phone, password) {
+    try {
+        showLoading(true, 'جاري التحقق من بيانات الدخول...');
+        
+        // إضافة timestamp لمنع التخزين المؤقت
+        const url = LOGIN_SCRIPT_URL + '?action=login&phone=' + encodeURIComponent(phone) + 
+                   '&password=' + encodeURIComponent(password) + '&t=' + new Date().getTime();
+        
+        const response = await fetch(url);
+        
+        if (!response.ok) {
+            throw new Error(`خطأ في الخادم: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('استجابة التحقق:', data);
+        
+        if (data && data.success === true) {
+            return {
+                success: true,
+                userData: data.userData
+            };
+        } else {
+            return {
+                success: false,
+                message: data.message || 'رقم الهاتف أو كلمة المرور غير صحيحة'
+            };
+        }
+        
+    } catch (error) {
+        console.error('خطأ في التحقق من الدخول:', error);
+        return {
+            success: false,
+            message: 'حدث خطأ أثناء الاتصال بالخادم'
+        };
+    } finally {
+        showLoading(false);
+    }
+}
+
+// التحقق من تسجيل الدخول المخزن
+function checkStoredLogin() {
+    try {
+        const storedUser = localStorage.getItem('adminUser');
+        if (storedUser) {
+            const userData = JSON.parse(storedUser);
+            if (userData.phone && userData.userstate === 'Admin') {
+                currentUser = userData;
+                showMainContent();
+                loadProducts();
+                return true;
+            }
+        }
+    } catch (e) {
+        console.error('خطأ في قراءة بيانات التسجيل المخزنة:', e);
+    }
+    return false;
+}
+
+// عرض المحتوى الرئيسي
+function showMainContent() {
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.querySelector('.main-content').style.display = 'block';
+    updateUserBadge();
+}
+
+// تحديث شارة المستخدم
+function updateUserBadge() {
+    if (currentUser) {
+        const badge = document.getElementById('currentUserBadge');
+        const name = currentUser.username || currentUser.fullname || currentUser.phone || 'مسؤول';
+        badge.innerHTML = `<i class="fas fa-user-shield"></i> ${name}`;
+    }
+}
+
+// إخفاء رسائل الخطأ
+function hideErrorMessages() {
+    document.getElementById('loginError').style.display = 'none';
+    document.getElementById('notAdminError').style.display = 'none';
+}
+
+// تسجيل الدخول
+async function handleLogin() {
+    const phone = document.getElementById('loginPhone').value.trim();
+    const password = document.getElementById('loginPassword').value.trim();
+    
+    if (!phone || !password) {
+        alert('يرجى ملء جميع الحقول');
+        return;
+    }
+    
+    // تحقق من صيغة كلمة المرور
+    if (password.length < 6) {
+        alert('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+        return;
+    }
+    
+    if (phone.length < 8) {
+        alert('رقم الهاتف يجب أن يكون 8 أحرف على الأقل');
+        return;
+    }
+    
+    // تعطيل زر الدخول وإظهار حالة التحميل
+    const loginBtn = document.getElementById('loginBtn');
+    const originalText = loginBtn.innerHTML;
+    loginBtn.classList.add('loading');
+    loginBtn.disabled = true;
+    
+    hideErrorMessages();
+    
+    try {
+        // التحقق من بيانات الدخول من Google Sheets
+        const result = await verifyLoginFromGoogleSheets(phone, password);
+        
+        if (result.success) {
+            // التحقق من حالة المستخدم
+            if (result.userData.userstate === 'Admin') {
+                // حفظ بيانات المستخدم
+                currentUser = result.userData;
+                currentUser.phone = phone;
+                
+                // حفظ في localStorage
+                localStorage.setItem('adminUser', JSON.stringify(currentUser));
+                
+                // عرض المحتوى الرئيسي
+                showMainContent();
+                loadProducts();
+                
+                // إظهار رسالة نجاح
+                setTimeout(() => {
+                    showNotification('تم تسجيل الدخول بنجاح!', 'success');
+                }, 500);
+            } else {
+                document.getElementById('notAdminError').style.display = 'block';
+                document.getElementById('notAdminError').textContent = 
+                    '⚠️ ليس لديك صلاحية الدخول لهذه الصفحة. المسموح للمشرفين فقط.';
+            }
+        } else {
+            document.getElementById('loginError').style.display = 'block';
+            document.getElementById('loginError').textContent = 
+                '❌ ' + (result.message || 'خطأ في رقم الهاتف أو كلمة المرور');
+        }
+        
+    } catch (error) {
+        console.error('خطأ في عملية الدخول:', error);
+        alert('حدث خطأ أثناء تسجيل الدخول. يرجى المحاولة مرة أخرى.');
+    } finally {
+        // إعادة تعيين الزر
+        loginBtn.classList.remove('loading');
+        loginBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> دخول';
+        loginBtn.disabled = false;
+    }
+}
+
+// تسجيل الخروج
+function logout() {
+    if (confirm('هل أنت متأكد من تسجيل الخروج؟')) {
+        localStorage.removeItem('adminUser');
+        currentUser = null;
+        location.reload();
+    }
+}
+
+// إظهار إشعار
+function showNotification(message, type = 'success') {
+    const notification = document.getElementById('notification');
+    notification.textContent = message;
+    notification.className = `notification ${type}`;
+    
+    setTimeout(() => {
+        notification.style.display = 'none';
+    }, 3000);
+}
+
+// دالة مساعدة للحصول على قيمة الحقل بشكل آمن
+function getProductField(product, field) {
+    // محاولة الحصول على الحقل مباشرة
+    if (product[field] !== undefined) {
+        return String(product[field]);
+    }
+    
+    // إذا لم يتم العثور على الحقل، جرب أسماء بديلة
+    const fieldAlternatives = {
+        'productCategory': ['category', 'productCategory', 'productcategory'],
+        'productPrice': ['price', 'productPrice', 'productprice'],
+        'productQuantity': ['quantity', 'productQuantity', 'productquantity'],
+        'productDescription': ['description', 'productDescription', 'productdescription'],
+        'productColor': ['color', 'productColor', 'productcolor'],
+        'locationLink': ['siteLink', 'locationLink', 'locationlink'],
+        'productWarranty': ['warranty', 'productWarranty', 'productwarranty'],
+        'productLocationName': ['siteName', 'productLocationName', 'productlocationname'],
+        'productExpiredDate': ['expiryDate', 'productExpiredDate', 'productexpireddate']
+    };
+    
+    // إذا كان للحقل بدائل، حاول البحث فيها
+    if (fieldAlternatives[field]) {
+        for (const altField of fieldAlternatives[field]) {
+            if (product[altField] !== undefined) {
+                console.log(`⚠️ وجدت الحقل ${field} باسم ${altField}: ${product[altField]}`);
+                return String(product[altField]);
+            }
+        }
+    }
+    
+    // إذا لم يتم العثور على أي قيمة
+    console.log(`❌ لم يتم العثور على الحقل: ${field} في المنتج`, product);
+    return '';
+}
+
+// تحديث الإحصائيات
+function updateStats() {
+    const total = allProducts.length;
+    const active = allProducts.filter(p => getProductField(p, 'situation') === 'Active').length;
+    const unactive = allProducts.filter(p => getProductField(p, 'situation') === 'UnActive').length;
+    const pending = allProducts.filter(p => getProductField(p, 'situation') === 'Pending').length;
+    const deleting = allProducts.filter(p => getProductField(p, 'situation') === 'Deleting').length;
+    
+    document.getElementById('totalProducts').textContent = total;
+    document.getElementById('activeProducts').textContent = active;
+    document.getElementById('unactiveProducts').textContent = unactive;
+    document.getElementById('pendingProducts').textContent = pending;
+    document.getElementById('deletingProducts').textContent = deleting;
+}
+
+// تحديث معلومات البحث
+function updateSearchInfo() {
+    const searchInfo = document.getElementById('searchInfo');
+    const searchText = document.getElementById('searchInput').value.trim();
+    const stateFilter = document.getElementById('stateFilter').value;
+    
+    let infoText = `عرض ${filteredProducts.length} من ${allProducts.length} منتج`;
+    
+    if (searchText) {
+        infoText += ` | نتائج البحث عن: "${searchText}"`;
+    }
+    
+    if (stateFilter) {
+        infoText += ` | حالة المنتج: ${stateFilter}`;
+    }
+    
+    searchInfo.textContent = infoText;
+}
+
+// تحميل المنتجات من Google Sheets
+async function loadProducts() {
+    if (!currentUser || currentUser.userstate !== 'Admin') {
+        console.log('لا يمكن تحميل المنتجات: المستخدم ليس مسؤولاً');
+        return;
+    }
+    
+    const downloadBtn = document.getElementById('downloadBtn');
+    downloadBtn.classList.add('loading');
+    downloadBtn.disabled = true;
+    
+    showLoading(true, 'جاري تحميل المنتجات...');
+    
+    try {
+        const response = await fetch(`${GET_SCRIPT_URL}?t=${Date.now()}`);
+        const data = await response.json();
+        
+        if (data.success) {
+            allProducts = data.products || [];
+            
+            // فحص بنية البيانات المستلمة
+            if (allProducts.length > 0) {
+                console.log('🔍 فحص بنية بيانات المنتج الأول:', Object.keys(allProducts[0]));
+                console.log('📋 البيانات الكاملة للمنتج الأول:', allProducts[0]);
+            }
+            
+            // ترتيب المنتجات حسب Timestamp من الأحدث للأقدم
+            allProducts.sort((a, b) => new Date(b.Timestamp) - new Date(a.Timestamp));
+            filteredProducts = [...allProducts];
+            
+            displayProducts(filteredProducts);
+            updateStats();
+            updateSearchInfo();
+            
+            showNotification(`تم تحميل ${allProducts.length} منتج بنجاح`, 'success');
+        } else {
+            showNotification('حدث خطأ في تحميل البيانات', 'error');
+        }
+    } catch (error) {
+        console.error('خطأ في تحميل المنتجات:', error);
+        showNotification('فشل الاتصال بالخادم', 'error');
+    } finally {
+        downloadBtn.classList.remove('loading');
+        downloadBtn.disabled = false;
+        showLoading(false);
+    }
+}
+
+// عرض المنتجات في الجدول
+function displayProducts(products) {
+    const tbody = document.getElementById('productsBody');
+    tbody.innerHTML = '';
+    
+    if (products.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = 19;
+        td.className = 'no-results';
+        td.textContent = 'لا توجد منتجات تطابق معايير البحث';
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+    }
+
+    products.forEach(product => {
+        const tr = document.createElement('tr');
+
+        // تصحيح أسماء الحقول لتتطابق مع البيانات القادمة من Google Sheets
+        const fields = [
+            'Timestamp', 
+            'productNo', 
+            'productName', 
+            'custel', 
+            'productCategory',  // تغيير من 'category' إلى 'productCategory'
+            'productPrice',     // تغيير من 'price' إلى 'productPrice'
+            'productQuantity',  // تغيير من 'quantity' إلى 'productQuantity'
+            'productDescription', // تغيير من 'description' إلى 'productDescription'
+            'state', 
+            'productColor',     // تغيير من 'color' إلى 'productColor'
+            'locationLink',     // تغيير من 'siteLink' إلى 'locationLink'
+            'image1', 
+            'image2', 
+            'image3', 
+            'situation',
+            'productWarranty',  // تغيير من 'warranty' إلى 'productWarranty'
+            'productLocationName', // تغيير من 'siteName' إلى 'productLocationName'
+            'productExpiredDate' // تغيير من 'expiryDate' إلى 'productExpiredDate'
+        ];
+
+        fields.forEach(field => {
+            const td = document.createElement('td');
+            const fieldValue = getProductField(product, field);
+            
+            if (field === 'situation') {
+                const select = document.createElement('select');
+                const currentSituation = fieldValue || 'Pending';
+                
+                const situationClass = currentSituation && typeof currentSituation === 'string' ? 
+                    currentSituation.toLowerCase() : 'pending';
+                select.className = `status-${situationClass}`;
+                
+                ['Active','UnActive','Pending','Deleting'].forEach(val => {
+                    const option = document.createElement('option');
+                    option.value = val;
+                    option.textContent = val;
+                    if (val === currentSituation) option.selected = true;
+                    select.appendChild(option);
+                });
+                
+                td.appendChild(select);
+            } 
+            else if (field === 'custel' && fieldValue) {
+                const phoneContainer = document.createElement('div');
+                phoneContainer.style.display = 'flex';
+                phoneContainer.style.alignItems = 'center';
+                phoneContainer.style.justifyContent = 'center';
+                phoneContainer.style.gap = '5px';
+                
+                const phoneIcon = document.createElement('i');
+                phoneIcon.className = 'fas fa-phone';
+                phoneIcon.style.color = '#3498db';
+                
+                const phoneText = document.createTextNode(fieldValue);
+                
+                phoneContainer.appendChild(phoneIcon);
+                phoneContainer.appendChild(phoneText);
+                td.appendChild(phoneContainer);
+                td.contentEditable = true;
+            }
+            else if ((field === 'locationLink' || field.includes('image')) && fieldValue && fieldValue.startsWith('http')) {
+                const link = document.createElement('a');
+                link.href = fieldValue;
+                link.textContent = 'رابط';
+                link.target = '_blank';
+                link.style.color = '#3498db';
+                link.style.textDecoration = 'none';
+                td.appendChild(link);
+            }
+            else {
+                td.contentEditable = field !== 'Timestamp';
+                td.textContent = fieldValue;
+                
+                if (field === 'productPrice') {
+                    td.style.fontWeight = 'bold';
+                    td.style.color = '#e74c3c';
+                }
+            }
+
+            td.dataset.field = field;
+            td.dataset.productNo = product.productNo || '';
+            tr.appendChild(td);
+        });
+
+        const actionsTd = document.createElement('td');
+        actionsTd.style.minWidth = '120px';
+        
+        const saveBtn = document.createElement('button');
+        saveBtn.textContent = 'حفظ';
+        saveBtn.className = 'btn-save';
+        saveBtn.addEventListener('click', () => saveProduct(product.productNo, tr));
+        
+        const deleteBtn = document.createElement('button');
+        deleteBtn.textContent = 'حذف';
+        deleteBtn.className = 'btn-delete';
+        deleteBtn.addEventListener('click', () => handleDeleteProduct(product.productNo, tr));
+        
+        actionsTd.appendChild(saveBtn);
+        actionsTd.appendChild(deleteBtn);
+        tr.appendChild(actionsTd);
+
+        tbody.appendChild(tr);
+    });
+}
+
+// دالة تحديث المنتج في Google Sheets
+async function updateProductInExcel(productData) {
+    try {
+        console.log('💾 جاري تحديث المنتج في Google Sheets:', productData);
+        
+        // إعداد البيانات بالترتيب الصحيح للأعمدة في Google Sheet
+        const formattedData = {
+            Timestamp: new Date().toISOString(), // إضافة timestamp جديد
+            productNo: productData.productNo || '',
+            productName: productData.productName || '',
+            custel: productData.custel || '',
+            productCategory: productData.productCategory || '',
+            productPrice: productData.productPrice || '',
+            productState: productData.productState || '',
+            productQuantity: productData.productQuantity || '',
+            productDescription: productData.productDescription || '',
+            state: productData.state || '',
+            productColor: productData.productColor || '',
+            locationLink: productData.locationLink || '',
+            image1: productData.image1 || '',
+            image2: productData.image2 || '',
+            image3: productData.image3 || '',
+            situation: productData.situation || 'Pending',
+            productWarranty: productData.productWarranty || '',
+            productLocationName: productData.productLocationName || '',
+            productExpiredDate: productData.productExpiredDate || ''
+        };
+        
+        // إعداد payload للطلب
+        const payload = {
+            action: "updateProduct",
+            productNo: formattedData.productNo,
+            data: formattedData
+        };
+        
+        console.log('📤 البيانات المرسلة للتحديث:', payload);
+        
+        showLoading(true, 'جاري تحديث المنتج...');
+        
+        // إرسال البيانات إلى Google Apps Script
+        const response = await fetch(UPDATE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors', // Important for Google Apps Script
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload)
+        });
+        
+        // مع Google Apps Script و no-cors، لا يمكننا قراءة الرد مباشرة
+        // لذا سنستخدم setTimeout للتحقق لاحقاً
+        
+        console.log('✅ تم إرسال طلب التحديث');
+        
+        // انتظر قليلاً ثم تحقق من التحديث
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        return true;
+        
+    } catch (error) {
+        console.error('❌ خطأ في تحديث المنتج:', error);
+        throw new Error('فشل في تحديث المنتج: ' + error.message);
+    } finally {
+        showLoading(false);
+    }
+}
+
+// دالة حفظ المنتج بعد التعديل - النسخة النهائية
+async function saveProduct(productNo, row) {
+    // جمع البيانات المحدثة من الصف
+    const updatedData = {
+        productNo: productNo,
+        updateDate: new Date().toISOString()
+    };
+    
+    // جمع البيانات من جميع الخلايا
+    const cells = row.querySelectorAll('td[data-field]');
+    cells.forEach(td => {
+        const field = td.dataset.field;
+        if (!field || field === 'Timestamp') return;
+        
+        let value = '';
+        
+        // إذا كان select (مثل situation)
+        const select = td.querySelector('select');
+        if (select) {
+            value = select.value;
+        } 
+        // إذا كان رابط (صورة أو موقع)
+        else if (td.querySelector('a')) {
+            const link = td.querySelector('a');
+            value = link.href;
+        }
+        // إذا كان محتوى نصي قابل للتحرير
+        else if (td.contentEditable === 'true' || td.hasAttribute('contenteditable')) {
+            value = td.textContent.trim();
+        }
+        // المحتوى العادي
+        else {
+            value = td.textContent.trim();
+        }
+        
+        // تحويل أسماء الحقول إلى التنسيق المطلوب
+        const fieldMap = {
+            'productCategory': 'productCategory',
+            'productPrice': 'productPrice',
+            'productQuantity': 'productQuantity',
+            'productDescription': 'productDescription',
+            'productColor': 'productColor',
+            'locationLink': 'locationLink',
+            'productWarranty': 'productWarranty',
+            'productLocationName': 'productLocationName',
+            'productExpiredDate': 'productExpiredDate'
+        };
+        
+        const finalFieldName = fieldMap[field] || field;
+        updatedData[finalFieldName] = value;
+    });
+    
+    // التحقق من البيانات الأساسية
+    if (!updatedData.productNo || updatedData.productNo === 'undefined' || updatedData.productNo === '') {
+        alert('❌ رقم المنتج غير موجود أو غير صالح');
+        return;
+    }
+    
+    // التحقق من الحقول المطلوبة
+    const requiredFields = [
+        {field: 'productName', name: 'اسم المنتج'},
+        {field: 'custel', name: 'رقم الهاتف'},
+        {field: 'productPrice', name: 'سعر المنتج'},
+        {field: 'productQuantity', name: 'الكمية'}
+    ];
+    
+    const missingFields = requiredFields.filter(field => 
+        !updatedData[field.field] || updatedData[field.field].toString().trim() === ''
+    );
+    
+    if (missingFields.length > 0) {
+        alert(`❌ الحقول التالية مطلوبة:\n${missingFields.map(f => f.name).join('\n')}`);
+        return;
+    }
+    
+    // طلب تأكيد من المستخدم
+    if (!confirm(`هل تريد حفظ التعديلات للمنتج رقم ${productNo}؟`)) {
+        return;
+    }
+    
+    try {
+        console.log('🔄 بدء عملية الحفظ...');
+        console.log('📝 البيانات المجمعة:', updatedData);
+        
+        // محاولة التحديث باستخدام الطريقة البديلة أولاً
+        const success = await updateProductAlternative(updatedData);
+        
+        if (success) {
+            showNotification(`✅ تم تحديث المنتج ${productNo} بنجاح`, 'success');
+            
+            // تحديث البيانات المحلية
+            const productIndex = allProducts.findIndex(p => p.productNo === productNo);
+            if (productIndex !== -1) {
+                // دمج البيانات القديمة مع الجديدة
+                allProducts[productIndex] = { 
+                    ...allProducts[productIndex], 
+                    ...updatedData,
+                    updateDate: new Date().toISOString()
+                };
+                
+                // تحديث الإحصائيات والعرض
+                updateStats();
+                updateSearchInfo();
+                
+                // تسليط الضوء على الصف المحدث
+                highlightUpdatedRow(row);
+                
+                // إعادة تحميل البيانات من السيرفر للتأكد من المزامنة
+                setTimeout(() => {
+                    loadProducts();
+                }, 1000);
+            }
+        }
+    } catch (error) {
+        console.error('❌ خطأ في حفظ المنتج:', error);
+        
+        // محاولة الطريقة الأصلية كبديل احتياطي
+        try {
+            console.log('🔄 تجربة طريقة التحديث الأصلية...');
+            const backupSuccess = await updateProductInExcel(updatedData);
+            if (backupSuccess) {
+                showNotification(`✅ تم تحديث المنتج ${productNo} باستخدام النسخة الاحتياطية`, 'success');
+                
+                // تحديث البيانات المحلية
+                const productIndex = allProducts.findIndex(p => p.productNo === productNo);
+                if (productIndex !== -1) {
+                    allProducts[productIndex] = { 
+                        ...allProducts[productIndex], 
+                        ...updatedData 
+                    };
+                    updateStats();
+                    updateSearchInfo();
+                    highlightUpdatedRow(row);
+                }
+            }
+        } catch (backupError) {
+            console.error('❌ فشلت جميع محاولات الحفظ:', backupError);
+            showNotification(`حدث خطأ أثناء حفظ المنتج: ${error.message}`, 'error');
+        }
+    }
+}
+
+// دالة مساعدة لتسليط الضوء على الصف المحدث
+function highlightUpdatedRow(row) {
+    row.style.backgroundColor = '#d4edda';
+    row.style.boxShadow = '0 0 10px rgba(72, 187, 120, 0.5)';
+    row.style.transition = 'all 0.5s ease';
+    
+    // إضافة أيقونة نجاح
+    const successIcon = document.createElement('i');
+    successIcon.className = 'fas fa-check-circle';
+    successIcon.style.color = '#28a745';
+    successIcon.style.marginRight = '5px';
+    
+    const productNameCell = row.querySelector('td[data-field="productName"]');
+    if (productNameCell) {
+        const originalText = productNameCell.textContent;
+        productNameCell.innerHTML = '';
+        productNameCell.appendChild(successIcon);
+        productNameCell.appendChild(document.createTextNode(originalText));
+        
+        setTimeout(() => {
+            productNameCell.innerHTML = originalText;
+        }, 2000);
+    }
+    
+    setTimeout(() => {
+        row.style.backgroundColor = '';
+        row.style.boxShadow = '';
+    }, 2000);
+}
+
+// إضافة دالة للتحقق من اتصال السيرفر
+async function checkServerConnection() {
+    try {
+        const response = await fetch(`${UPDATE_SCRIPT_URL}?action=test&t=${Date.now()}`);
+        return response.ok;
+    } catch (error) {
+        console.error('❌ فشل الاتصال بالسيرفر:', error);
+        return false;
+    }
+}
+
+// دالة عرض نافذة التأكيد
+function showConfirmModal(title, message) {
+    return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        const titleEl = document.getElementById('confirmTitle');
+        const messageEl = document.getElementById('confirmMessage');
+        const btnOk = document.getElementById('confirmOk');
+        const btnCancel = document.getElementById('confirmCancel');
+
+        titleEl.textContent = title;
+        messageEl.textContent = message;
+
+        modal.style.display = 'flex';
+
+        const handleConfirm = () => {
+            modal.style.display = 'none';
+            resolve(true);
+            cleanup();
+        };
+
+        const handleCancel = () => {
+            modal.style.display = 'none';
+            resolve(false);
+            cleanup();
+        };
+
+        const cleanup = () => {
+            btnOk.removeEventListener('click', handleConfirm);
+            btnCancel.removeEventListener('click', handleCancel);
+        };
+
+        btnOk.addEventListener('click', handleConfirm);
+        btnCancel.addEventListener('click', handleCancel);
+    });
+}
+
+async function deleteProductDirect(productNo) {
+    try {
+        console.log('🗑️ جاري حذف المنتج نهائياً:', productNo);
+        
+        const formData = new URLSearchParams();
+        formData.append('action', 'deletePermanent');
+        formData.append('productNo', productNo);
+        
+        const url = `${DELETE_SCRIPT_URL}?${formData.toString()}&t=${Date.now()}`;
+        
+        showLoading(true, 'جاري حذف المنتج نهائياً...');
+        
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: formData
+        });
+        
+        if (!response.ok) {
+            throw new Error(`خطأ في الخادم: ${response.status}`);
+        }
+        
+        const result = await response.json();
+        
+        if (result.success === true) {
+            console.log('✅ تم حذف المنتج نهائياً:', result);
+            return true;
+        } else {
+            throw new Error(result.error || 'فشل في حذف المنتج');
+        }
+        
+    } catch (error) {
+        console.error('❌ خطأ في الحذف النهائي:', error);
+        throw error;
+    } finally {
+        showLoading(false);
+    }
+}
+
+
+// دالة معالجة الحذف مع التأكيد
+async function handleDeleteProduct(productNo, row) {
+    // عرض نافذة التأكيد
+    const confirmed = await showConfirmModal(
+        '⚠️ حذف نهائي',
+        'هل أنت متأكد من حذف هذا المنتج نهائياً؟ لا يمكن التراجع عن هذا الإجراء.'
+    );
+    
+    if (!confirmed) {
+        return;
+    }
+    
+    try {
+        // الحذف المباشر من Google Sheets
+        await deleteProductDirect(productNo);
+        
+        // إزالة الصف من الجدول
+        row.remove();
+        
+        showNotification('تم حذف المنتج نهائياً بنجاح');
+        
+        // تحديث البيانات المحلية
+        allProducts = allProducts.filter(p => p.productNo !== productNo);
+        filteredProducts = filteredProducts.filter(p => p.productNo !== productNo);
+        updateStats();
+        updateSearchInfo();
+        
+        // تحديث العرض إذا لم تعد هناك منتجات
+        if (filteredProducts.length === 0) {
+            displayProducts([]);
+        }
+        
+    } catch (error) {
+        console.error(error);
+        showNotification('حدث خطأ أثناء حذف المنتج', 'error');
+    }
+}
+
+// فلترة المنتجات
+function filterProducts() {
+    const searchText = document.getElementById('searchInput').value.trim().toLowerCase();
+    const state = document.getElementById('stateFilter').value;
+    
+    filteredProducts = allProducts.filter(p => {
+        // البحث في اسم المنتج ورقم المنتج ورقم الهاتف (custel)
+        const productName = getProductField(p, 'productName').toLowerCase();
+        const productNo = getProductField(p, 'productNo').toLowerCase();
+        const custel = getProductField(p, 'custel').toLowerCase();
+        
+        const matchesSearch = !searchText || 
+            productName.includes(searchText) ||
+            productNo.includes(searchText) ||
+            custel.includes(searchText);
+        
+        // التصفية حسب الحالة - الآن نستخدم situation
+        const productSituation = getProductField(p, 'situation');
+        const matchesState = !state || productSituation === state;
+        
+        return matchesSearch && matchesState;
+    });
+    
+    displayProducts(filteredProducts);
+    updateStats();
+    updateSearchInfo();
+}
+
+// تهيئة الأحداث
+function initializeEvents() {
+    // ربط أحداث البحث والتصفية
+    const searchInput = document.getElementById('searchInput');
+    const stateFilter = document.getElementById('stateFilter');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const logoutBtn = document.getElementById('logoutBtn');
+    
+    if (searchInput) searchInput.addEventListener('input', filterProducts);
+    if (stateFilter) stateFilter.addEventListener('change', filterProducts);
+    if (downloadBtn) downloadBtn.addEventListener('click', loadProducts);
+    if (logoutBtn) logoutBtn.addEventListener('click', logout);
+}
+
+// تهيئة الصفحة
+async function init() {
+    console.log('جاري تهيئة الصفحة...');
+    
+    // ربط حدث زر الدخول
+    const loginBtn = document.getElementById('loginBtn');
+    const loginPassword = document.getElementById('loginPassword');
+    
+    if (loginBtn) {
+        loginBtn.addEventListener('click', handleLogin);
+        console.log('تم ربط حدث زر الدخول');
+    }
+    
+    if (loginPassword) {
+        loginPassword.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                console.log('تم الضغط على Enter في حقل كلمة المرور');
+                handleLogin();
+            }
+        });
+    }
+    
+    // التحقق من تسجيل الدخول المخزن
+    if (!checkStoredLogin()) {
+        console.log('لم يتم العثور على تسجيل دخول مخزن، عرض نافذة التسجيل');
+        document.getElementById('loginOverlay').style.display = 'flex';
+    } else {
+        console.log('تم العثور على تسجيل دخول مخزن، تحميل المحتوى الرئيسي');
+        initializeEvents();
+    }
+}
+
+// تشغيل التطبيق عند تحميل الصفحة
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('تم تحميل الصفحة، بدء التهيئة...');
+    init();
+});
+</script>
+</body>
+</html>
